@@ -1,0 +1,91 @@
+[
+ {
+  "name": "redis",
+  "kind": "service",
+  "text": "redis blast_radius:0.8 severity:critical tier:0 dependents:3 team:platform domain:data Service redis in namespace shop. Shared cache. Called by api and payments.",
+  "attrs": {
+   "blast_radius": "0.8",
+   "tier": "0",
+   "dependents": "3",
+   "team": "platform",
+   "domain": "data"
+  },
+  "links": []
+ },
+ {
+  "name": "api",
+  "kind": "service",
+  "text": "api blast_radius:0.6 severity:critical tier:1 dependents:1 team:backend domain:shop Service api in namespace shop. Public REST API. Calls payments and redis.",
+  "attrs": {
+   "blast_radius": "0.6",
+   "tier": "1",
+   "dependents": "1",
+   "team": "backend",
+   "domain": "shop"
+  },
+  "links": [
+   {
+    "rel": "calls",
+    "to": "payments"
+   },
+   {
+    "rel": "calls",
+    "to": "redis"
+   }
+  ]
+ },
+ {
+  "name": "payments",
+  "kind": "service",
+  "text": "payments blast_radius:0.35 severity:warning tier:1 dependents:1 team:backend domain:billing Service payments in namespace shop. Calls redis.",
+  "attrs": {
+   "blast_radius": "0.35",
+   "tier": "1",
+   "dependents": "1",
+   "team": "backend",
+   "domain": "billing"
+  },
+  "links": [
+   {
+    "rel": "calls",
+    "to": "redis"
+   }
+  ]
+ },
+ {
+  "name": "frontend",
+  "kind": "service",
+  "text": "frontend blast_radius:0.15 severity:info tier:2 dependents:0 team:web domain:edge Service frontend in namespace shop. Calls api.",
+  "attrs": {
+   "blast_radius": "0.15",
+   "tier": "2",
+   "dependents": "0",
+   "team": "web",
+   "domain": "edge"
+  },
+  "links": [
+   {
+    "rel": "calls",
+    "to": "api"
+   }
+  ]
+ },
+ {
+  "name": "atecontroller",
+  "kind": "service",
+  "text": "atecontroller blast_radius:0.7 severity:critical tier:0 dependents:2 team:platform domain:agents Service atecontroller in namespace shop. Agent Substrate control-plane controller (github.com/agent-substrate/substrate, image ghcr.io/agent-substrate/substrate/atecontroller). Reconciles WorkerPools and actors; without it agents cannot be scheduled.",
+  "attrs": {
+   "blast_radius": "0.7",
+   "tier": "0",
+   "dependents": "2",
+   "team": "platform",
+   "domain": "agents"
+  },
+  "links": [
+   {
+    "rel": "calls",
+    "to": "redis"
+   }
+  ]
+ }
+]

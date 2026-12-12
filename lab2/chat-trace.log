@@ -1,0 +1,29 @@
+2026-12-12T21:28:31+02:00 DBG model turn attempt=1 component=chat latency_ms=790 model=gemini-3.5-flash-lite promptTokens=11373 timeout=120000 totalTokens=11415
+2026-12-12T21:28:31+02:00 DBG chat model turn calls=1 component=chat max_turns=12 text=false tools_off=false turn=1
+2026-12-12T21:28:31+02:00 DBG chat tool call component=chat tool=k8s_resources_get
+2026-12-12T21:28:32+02:00 DBG model turn attempt=1 component=chat latency_ms=845 model=gemini-3.5-flash-lite promptTokens=11968 timeout=120000 totalTokens=11995
+2026-12-12T21:28:32+02:00 DBG chat model turn calls=1 component=chat max_turns=12 text=false tools_off=false turn=2
+2026-12-12T21:28:32+02:00 DBG chat tool call component=chat tool=get_events
+2026-12-12T21:28:33+02:00 DBG model turn attempt=1 component=chat latency_ms=667 model=gemini-3.5-flash-lite promptTokens=13328 timeout=120000 totalTokens=13354
+2026-12-12T21:28:33+02:00 DBG chat model turn calls=1 component=chat max_turns=12 text=false tools_off=false turn=3
+2026-12-12T21:28:34+02:00 DBG chat tool call component=chat tool=github_list_releases
+2026-12-12T21:28:36+02:00 DBG model turn attempt=1 component=chat latency_ms=2051 model=gemini-3.5-flash-lite promptTokens=211513 timeout=120000 totalTokens=211539
+2026-12-12T21:28:36+02:00 DBG chat model turn calls=1 component=chat max_turns=12 text=false tools_off=false turn=4
+2026-12-12T21:28:37+02:00 DBG chat tool call component=chat tool=github_list_tags
+2026-12-12T21:28:37+02:00 WRN model cap reached cap=200000 component=usage limit=tpm model=gemini-3.5-flash-lite resets_at=2026-12-12T21:29:00+02:00 used=248303 window=minute
+2026-12-12T21:28:37+02:00 WRN chat request error="model cap reached, resets at 2026-12-12T21:29:00+02:00" component=ui messages=1
+2026-12-12T21:30:19+02:00 DBG model turn attempt=1 component=chat latency_ms=916 model=gemini-3.5-flash-lite promptTokens=11441 timeout=120000 totalTokens=11483
+2026-12-12T21:30:19+02:00 DBG chat model turn calls=1 component=chat max_turns=12 text=false tools_off=false turn=1
+2026-12-12T21:30:19+02:00 DBG chat tool call component=chat tool=k8s_resources_get
+2026-12-12T21:30:20+02:00 DBG model turn attempt=1 component=chat latency_ms=748 model=gemini-3.5-flash-lite promptTokens=12036 timeout=120000 totalTokens=12063
+2026-12-12T21:30:20+02:00 DBG chat model turn calls=1 component=chat max_turns=12 text=false tools_off=false turn=2
+2026-12-12T21:30:20+02:00 DBG chat tool call component=chat tool=get_events
+2026-12-12T21:30:21+02:00 DBG model turn attempt=1 component=chat latency_ms=676 model=gemini-3.5-flash-lite promptTokens=13396 timeout=120000 totalTokens=13422
+2026-12-12T21:30:21+02:00 DBG chat model turn calls=1 component=chat max_turns=12 text=false tools_off=false turn=3
+2026-12-12T21:30:22+02:00 DBG chat tool call component=chat tool=github_list_tags
+2026-12-12T21:30:23+02:00 DBG model turn attempt=1 component=chat latency_ms=711 model=gemini-3.5-flash-lite promptTokens=15016 timeout=120000 totalTokens=15042
+2026-12-12T21:30:23+02:00 DBG chat model turn calls=1 component=chat max_turns=12 text=false tools_off=false turn=4
+2026-12-12T21:30:24+02:00 DBG chat tool call component=chat tool=github_list_releases
+2026-12-12T21:30:29+02:00 DBG model turn attempt=1 component=chat latency_ms=4925 model=gemini-3.5-flash-lite promptTokens=213201 timeout=120000 totalTokens=213540
+2026-12-12T21:30:29+02:00 DBG chat model turn calls=0 component=chat max_turns=12 text=true tools_off=false turn=5
+2026-12-12T21:30:29+02:00 INF chat request component=ui latency_ms=10793 messages=2

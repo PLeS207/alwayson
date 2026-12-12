@@ -18,6 +18,9 @@ type Request struct {
 	Tools  []ToolDecl
 	// ForceTool, if set, requires the model to call this tool (mode ANY).
 	ForceTool string
+	// NoToolCalls keeps the tool declarations but forbids calling them
+	// (mode NONE), so the model has to answer in text.
+	NoToolCalls bool
 }
 
 // ToolDecl is a function the model may call. Schema is a JSON schema.

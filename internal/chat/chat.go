@@ -219,9 +219,16 @@ func (e *Engine) Run(ctx context.Context, history []Message, emit func(Event)) e
 	calls := 0
 	force := ""
 	for turn := 0; turn < maxTurns; turn++ {
+		// The last turn goes without tools, like the reflection loop does:
+		// a model that keeps exploring would otherwise end with no answer.
+		if turn == maxTurns-1 {
+			force = "none"
+		}
 		req := llm.Request{Model: e.Model, System: system, Turns: turns, Tools: decls}
 		if force == "none" {
-			req.Tools = nil
+			// Keep the declarations: with no tools at all Gemini 3 still
+			// answers the earlier calls in history with new function calls.
+			req.NoToolCalls = true
 		}
 		resp, err := e.LLM.Generate(ctx, req)
 		if err != nil {
@@ -233,7 +240,8 @@ func (e *Engine) Run(ctx context.Context, history []Message, emit func(Event)) e
 			return err
 		}
 		turns = append(turns, llm.Turn{Role: "model", Text: resp.Text, Calls: resp.Calls, Raw: resp.Raw})
-		if len(resp.Calls) == 0 {
+		e.Log.Debug().Str("component", "chat").Int("turn", turn+1).Int("max_turns", maxTurns).Int("calls", len(resp.Calls)).Bool("text", resp.Text != "").Bool("tools_off", force == "none").Msg("chat model turn")
+		if len(resp.Calls) == 0 || (force == "none" && strings.TrimSpace(resp.Text) != "") {
 			if strings.TrimSpace(resp.Text) != "" {
 				emit(Event{Type: "text", Text: resp.Text, Model: resp.Model})
 			}

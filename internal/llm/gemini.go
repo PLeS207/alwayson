@@ -122,6 +122,9 @@ func (g Gemini) Generate(ctx context.Context, req Request) (Response, error) {
 		if req.ForceTool != "" {
 			fc = &genai.FunctionCallingConfig{Mode: genai.FunctionCallingConfigModeAny, AllowedFunctionNames: []string{req.ForceTool}}
 		}
+		if req.NoToolCalls {
+			fc = &genai.FunctionCallingConfig{Mode: genai.FunctionCallingConfigModeNone}
+		}
 		cfg.ToolConfig = &genai.ToolConfig{FunctionCallingConfig: fc}
 	}
 	resp, err := g.call(ctx, model, contents, cfg)

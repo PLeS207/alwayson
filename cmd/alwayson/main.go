@@ -264,7 +264,7 @@ func run() error {
 	}
 	tools := mcpserver.NewGateway(mcpserver.NewInternal(sources, log), mcpMgr, mcpserver.GatewayOptions{
 		AllowTools:  cfg.AllowToolsFor(),
-		AllowOwners: []string{"triageagent-dev"},
+		AllowOwners: githubOwners(cfg.GitHubOwners),
 		KubeContext: cluster.Context,
 		Log:         log,
 	})
@@ -323,7 +323,7 @@ func newUI(ctx context.Context, cfg config.Config, log zerolog.Logger, gem *gemi
 		Version:     version.Version,
 		Log:         log,
 	}
-	engine := &chat.Engine{Model: cfg.ChatModel, Tools: tools, Log: log}
+	engine := &chat.Engine{Model: cfg.ChatModel, Tools: tools, Log: log, MaxTurns: cfg.ChatMaxTurns, MaxToolCalls: cfg.ChatMaxCalls}
 	if xr != nil {
 		engine.Memory = xr
 		loader := &prompt.Loader{Mem: xr, Key: cfg.ChatPromptKey, TTL: cfg.ReflectionPromptTTL, Log: log}
@@ -461,4 +461,13 @@ func startReflection(ctx context.Context, cfg config.Config, log zerolog.Logger,
 	store.OnChange(runner.NotifyIssueChange)
 	runner.Start(ctx)
 	return nil
+}
+
+// githubOwners keeps the old default (triageagent-dev) when no
+// --github-allow-owner flag is given.
+func githubOwners(flag []string) []string {
+	if len(flag) == 0 {
+		return []string{"triageagent-dev"}
+	}
+	return flag
 }

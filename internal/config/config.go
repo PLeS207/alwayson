@@ -73,6 +73,9 @@ type Config struct {
 	ChatTimeout    time.Duration
 	ChatPromptKey  string
 	ChatPromptSeed string
+	ChatMaxTurns   int
+	ChatMaxCalls   int
+	GitHubOwners   []string
 	VoiceModel     string
 
 	ModelLimits        []string
@@ -262,8 +265,14 @@ func (c *Config) AddFlags(fs *flag.FlagSet) {
 		"Name of the chat/voice system prompt in x-ray memory: type=prompt, memory_key=prompt:<key> in --xray-memory-map. Default chat-system-prompt. If missing, a short built-in prompt is used.")
 	fs.StringVar(&c.ChatPromptSeed, "chat-prompt-seed", c.ChatPromptSeed,
 		"Local file that is the chat system prompt. On every start it is saved into x-ray memory under --chat-prompt-key, replacing the stored note when the text changed (unchanged text is skipped). Example: docs/chat-system-prompt.md.")
+	fs.IntVar(&c.ChatMaxTurns, "chat-max-turns", c.ChatMaxTurns,
+		"Model turns per chat request. The last turn is sent without tools, so the model must answer with what it has. 0 uses the built-in default (8).")
+	fs.IntVar(&c.ChatMaxCalls, "chat-max-tool-calls", c.ChatMaxCalls,
+		"Tool calls per chat request before the model is told to answer. 0 uses the built-in default (12).")
 	fs.StringVar(&c.VoiceModel, "voice-model", c.VoiceModel,
 		"Gemini Live model for UI voice. Empty (default) uses --gemini-live-model (gemini-3.8-live).")
+	fs.Var((*stringList)(&c.GitHubOwners), "github-allow-owner",
+		"GitHub org/user the github MCP server may touch, repeatable. Default triageagent-dev only.")
 	fs.Var((*stringList)(&c.ModelLimits), "model-limit",
 		"Per-model usage cap, repeatable. Format name=rpm:10,tpm:200000,rph:200,tph:1000000,rpd:500,tpd:2000000,vpd:30,cpd:2. 0 means unlimited. name=default or * changes the conservative built-in defaults applied to every model.")
 	fs.Var((*stringList)(&c.ModelPrices), "model-price",
