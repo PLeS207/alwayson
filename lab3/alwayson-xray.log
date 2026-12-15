@@ -1,0 +1,11 @@
+2026-12-15T11:30:37+02:00 INF mcp server connected component=mcp-client server=xray serverName=recall-mcp serverVersion=0.1.0 tools=["forget","get_graph_impact","get_graph_node","get_graph_risk","get_graph_stats","get_skill","list_skills","recall","remember","search_graph","search_graph_docs","update_code_graph"]
+2026-12-15T11:30:39+02:00 WRN x-ray call failed error="tool error: no maps registered" attr=type=usage component=xray kind=Memory latency_ms=1888 map=session query=usage server=xray tool=search_graph
+2026-12-15T11:30:39+02:00 WRN usage load from x-ray failed; starting with in-memory counts only error="tool error: no maps registered" component=usage
+2026-12-15T11:30:39+02:00 WRN could not load usage from x-ray memory; counting in process memory until the next successful flush error="tool error: no maps registered" component=usage
+2026-12-15T11:30:40+02:00 WRN x-ray call failed error="tool error: no maps registered" attr=memory_key=prompt:chat-system-prompt component=xray kind=Memory latency_ms=1081 map=session query=prompt:chat-system-prompt server=xray tool=search_graph
+2026-12-15T11:30:40+02:00 WRN memory lookup failed; saving anyway error="tool error: no maps registered" attr=memory_key=prompt:chat-system-prompt component=xray type=prompt workspace=global
+2026-12-15T11:30:43+02:00 DBG x-ray call component=xray hits=0 latency_ms=2602 result_bytes=314 server=xray title="system prompt chat-system-prompt" tool=remember
+2026-12-15T11:30:43+02:00 INF synced chat system prompt into x-ray memory component=ui file=docs/chat-system-prompt.md memory_map=session prompt_key=chat-system-prompt
+2026-12-15T11:33:38+02:00 DBG x-ray call component=xray hits=4 latency_ms=144 query="atecontroller образы" result_bytes=4311 server=xray tool=recall
+2026-12-15T11:33:38+02:00 DBG chat tool call component=chat tool=recall_memory
+2026-12-15T11:33:44+02:00 DBG x-ray call component=xray hits=0 latency_ms=3721 result_bytes=341 server=xray title="usage gemini-3.5-flash-lite 2026-12-15" tool=remember
