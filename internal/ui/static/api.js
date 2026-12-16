@@ -22,6 +22,7 @@ export const api = {
   health: (p) => getJSON('/api/health', p),
   graph: (p) => getJSON('/api/graph', p),
   usage: (p) => getJSON('/api/usage', p),
+  scheduled: () => getJSON('/api/scheduled'),
 };
 
 // streamChat POSTs the history and calls onEvent for each SSE event

@@ -22,6 +22,7 @@ import (
 	"github.com/triageagent-dev/alwayson/internal/filter"
 	"github.com/triageagent-dev/alwayson/internal/issue"
 	"github.com/triageagent-dev/alwayson/internal/observe"
+	"github.com/triageagent-dev/alwayson/internal/schedule"
 	"github.com/triageagent-dev/alwayson/internal/usage"
 )
 
@@ -53,6 +54,11 @@ type EventLister interface {
 	List() []observe.EventRecord
 }
 
+// Scheduled lists deferred tasks (*schedule.Scheduler).
+type Scheduled interface {
+	List() []schedule.Job
+}
+
 // Options configure the UI.
 type Options struct {
 	Tools       Tools
@@ -62,6 +68,7 @@ type Options struct {
 	Issues      IssueLister
 	Events      EventLister
 	Chat        *chat.Engine // nil disables chat
+	Scheduler   Scheduled    // nil: no deferred tasks
 	ChatModel   string
 	ChatTimeout time.Duration // whole chat request, default 4m
 	Live        LiveDialer    // nil disables voice
@@ -109,6 +116,7 @@ func Handler(o Options) http.Handler {
 	mux.HandleFunc("GET /api/usage", o.usage)
 	mux.HandleFunc("POST /api/chat", o.chat)
 	mux.HandleFunc("GET /api/voice", o.voice)
+	mux.HandleFunc("GET /api/scheduled", o.scheduled)
 	return mux
 }
 
@@ -141,6 +149,7 @@ func (o Options) config(w http.ResponseWriter, _ *http.Request) {
 		"voice":       o.Live != nil && o.Chat != nil,
 		"chat_model":  o.ChatModel,
 		"voice_model": o.VoiceModel,
+		"scheduler":   o.Scheduler != nil,
 		"workspace":   o.Workspace,
 		"version":     o.Version,
 	})
@@ -440,6 +449,16 @@ func (o Options) chat(w http.ResponseWriter, r *http.Request) {
 		ev = o.Log.Warn().Err(err).Int("messages", len(req.Messages))
 	}
 	ev.Msg("chat request")
+}
+
+// scheduled lists deferred tasks; the chat panel polls it and shows each
+// finished result as a message from the agent.
+func (o Options) scheduled(w http.ResponseWriter, _ *http.Request) {
+	if o.Scheduler == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"enabled": false, "jobs": []schedule.Job{}})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"enabled": true, "jobs": o.Scheduler.List()})
 }
 
 func firstNonEmpty(ss ...string) string {

@@ -28,6 +28,7 @@ import (
 	"github.com/triageagent-dev/alwayson/internal/prompt"
 	"github.com/triageagent-dev/alwayson/internal/reflection"
 	"github.com/triageagent-dev/alwayson/internal/rules"
+	"github.com/triageagent-dev/alwayson/internal/schedule"
 	"github.com/triageagent-dev/alwayson/internal/ui"
 	"github.com/triageagent-dev/alwayson/internal/usage"
 	"github.com/triageagent-dev/alwayson/internal/version"
@@ -335,6 +336,12 @@ func newUI(ctx context.Context, cfg config.Config, log zerolog.Logger, gem *gemi
 	if cfg.Gemini && gem != nil {
 		engine.LLM = llm.Gemini{Client: gem, Timeout: cfg.ChatTimeout, Log: log, Name: "chat"}
 		opts.Chat = engine
+		if cfg.Scheduler {
+			sched := newScheduler(cfg, log, engine, xr, workspace)
+			engine.Scheduler = sched
+			opts.Scheduler = sched
+			sched.Start(ctx)
+		}
 		model := opts.VoiceModel
 		opts.Live = func(ctx context.Context, lc *genai.LiveConnectConfig) (ui.LiveSession, error) {
 			return gem.ConnectLiveModel(ctx, model, lc)
@@ -345,6 +352,59 @@ func newUI(ctx context.Context, cfg config.Config, log zerolog.Logger, gem *gemi
 	log.Info().Str("component", "ui").Str("listen", cfg.MCPListen).Bool("chat", engine.LLM != nil).Str("chat_model", cfg.ChatModel).
 		Bool("voice", opts.Live != nil).Str("voice_model", opts.VoiceModel).Str("prompt_key", cfg.ChatPromptKey).Msg("web UI enabled")
 	return ui.Handler(opts)
+}
+
+// newScheduler builds the deferred-task scheduler. Each booking runs in a task
+// actor: a chat engine with the same model, tools and prompt as chat but no
+// scheduling tools (no recursive bookings), its own turn and time budget, and
+// a one-message history with the booked task.
+func newScheduler(cfg config.Config, log zerolog.Logger, engine *chat.Engine, xr *xray.Client, workspace string) *schedule.Scheduler {
+	actor := &chat.Engine{
+		LLM:          engine.LLM,
+		Model:        engine.Model,
+		Tools:        engine.Tools,
+		Memory:       engine.Memory,
+		Prompt:       engine.Prompt,
+		MaxTurns:     engine.MaxTurns,
+		MaxToolCalls: engine.MaxToolCalls,
+		Log:          log.With().Str("component", "task-actor").Logger(),
+	}
+	run := func(ctx context.Context, job schedule.Job) (string, error) {
+		msg := fmt.Sprintf("You are a task actor running scheduled task %s, booked at %s and due at %s (workspace %s).\n"+
+			"Task: %s\n"+
+			"Do it now with the read-only tools, then answer with the final result only: a short markdown report with concrete names, counts and issue ids. "+
+			"Do not ask questions and do not book new tasks. Never change the cluster.",
+			job.ID, job.CreatedAt.Format(time.RFC3339), job.DueAt.Format(time.RFC3339), workspace, job.Task)
+		var b strings.Builder
+		var runErr string
+		err := actor.Run(ctx, []chat.Message{{Role: "user", Text: msg}}, func(ev chat.Event) {
+			switch ev.Type {
+			case "text":
+				b.WriteString(ev.Text)
+			case "error":
+				runErr = ev.Text
+			}
+		})
+		if err != nil {
+			return "", fmt.Errorf("task actor: %s", firstNonEmpty(runErr, err.Error()))
+		}
+		out := strings.TrimSpace(b.String())
+		if out == "" {
+			return "", fmt.Errorf("task actor returned no text")
+		}
+		return out, nil
+	}
+	opts := schedule.Options{
+		Run:        run,
+		Workspace:  workspace,
+		Timeout:    2 * cfg.ChatTimeout,
+		MaxPending: cfg.SchedulerMax,
+		Log:        log,
+	}
+	if xr != nil {
+		opts.Memory = xr
+	}
+	return schedule.New(opts)
 }
 
 func seedChatPrompt(ctx context.Context, cfg config.Config, log zerolog.Logger, xr *xray.Client, loader *prompt.Loader) {

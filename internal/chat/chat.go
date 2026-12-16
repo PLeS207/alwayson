@@ -19,6 +19,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/triageagent-dev/alwayson/internal/llm"
 	mcpserver "github.com/triageagent-dev/alwayson/internal/mcp/server"
+	"github.com/triageagent-dev/alwayson/internal/schedule"
 	"github.com/triageagent-dev/alwayson/internal/usage"
 	"github.com/triageagent-dev/alwayson/internal/xray"
 )
@@ -36,6 +37,12 @@ type Tools interface {
 type Memory interface {
 	Recall(ctx context.Context, query string, limit int) ([]xray.Note, error)
 	SearchMemory(ctx context.Context, query, attr string, limit int) ([]xray.Note, error)
+}
+
+// Scheduler books deferred tasks (*schedule.Scheduler).
+type Scheduler interface {
+	Schedule(ctx context.Context, task string, in time.Duration) (schedule.Job, error)
+	List() []schedule.Job
 }
 
 // PromptSource loads the system prompt (*prompt.Loader).
@@ -65,9 +72,10 @@ type Engine struct {
 	Tools        Tools
 	Memory       Memory
 	Prompt       PromptSource
-	MaxToolCalls int // per request, default 12
-	MaxTurns     int // model turns per request, default 8
-	MaxHistory   int // history messages kept, default 20
+	Scheduler    Scheduler // nil: no schedule_task/list_scheduled (task actors run without them)
+	MaxToolCalls int       // per request, default 12
+	MaxTurns     int       // model turns per request, default 8
+	MaxHistory   int       // history messages kept, default 20
 	Log          zerolog.Logger
 
 	warnMu   sync.Mutex
@@ -95,7 +103,21 @@ func (e *Engine) SystemPrompt(ctx context.Context) string {
 const (
 	toolRecall       = "recall_memory"
 	toolSearchMemory = "search_memory"
+	toolSchedule     = "schedule_task"
+	toolListSched    = "list_scheduled"
 )
+
+type scheduleArgs struct {
+	Task      string `json:"task" jsonschema:"what the task actor must do, in the engineer's words, for example: cluster report"`
+	InMinutes int    `json:"in_minutes" jsonschema:"delay in minutes, 1-1440"`
+}
+
+type listScheduledArgs struct {
+	Status string `json:"status,omitempty" jsonschema:"optional filter: pending, running, done or failed"`
+}
+
+const descSchedule = "Book a deferred task that a separate task actor runs later, for example \"cluster report in 5 minutes\". Returns the booking id and due time at once; when the actor finishes, its result appears in this chat and is saved to memory. Use it whenever the engineer asks for something later or in N minutes: do not wait and do not do the work now."
+const descListScheduled = "List booked deferred tasks with status (pending, running, done, failed), due time and, when done, the actor's result. Read-only."
 
 type recallArgs struct {
 	Query string `json:"query" jsonschema:"what to recall, for example a service name or issue id"`
@@ -120,6 +142,12 @@ func (e *Engine) ToolDecls() []llm.ToolDecl {
 		out = append(out,
 			llm.ToolDecl{Name: toolRecall, Description: "Recall x-ray memory notes (events, issues, announcements, reflection items) by free-text query. Read-only.", Schema: schemaOf[recallArgs]()},
 			llm.ToolDecl{Name: toolSearchMemory, Description: "Search the x-ray memory map for notes, optionally with an exact attr filter. Read-only.", Schema: schemaOf[searchMemoryArgs]()},
+		)
+	}
+	if e.Scheduler != nil {
+		out = append(out,
+			llm.ToolDecl{Name: toolSchedule, Description: descSchedule, Schema: schemaOf[scheduleArgs]()},
+			llm.ToolDecl{Name: toolListSched, Description: descListScheduled, Schema: schemaOf[listScheduledArgs]()},
 		)
 	}
 	return out
@@ -180,6 +208,46 @@ func (e *Engine) dispatch(ctx context.Context, name string, args map[string]any)
 			return nil, err
 		}
 		return map[string]any{"notes": notesOut(notes)}, nil
+	case toolSchedule:
+		if e.Scheduler == nil {
+			return nil, fmt.Errorf("scheduling is not available here")
+		}
+		var a scheduleArgs
+		if err := decode(args, &a); err != nil {
+			return nil, err
+		}
+		if a.InMinutes < 1 || a.InMinutes > 1440 {
+			return nil, fmt.Errorf("in_minutes must be 1-1440, got %d", a.InMinutes)
+		}
+		j, err := e.Scheduler.Schedule(ctx, a.Task, time.Duration(a.InMinutes)*time.Minute)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"booked": true, "id": j.ID, "task": j.Task, "due_at": j.DueAt.Format(time.RFC3339),
+			"note": "a task actor will run it at due_at; the result will appear in this chat"}, nil
+	case toolListSched:
+		if e.Scheduler == nil {
+			return nil, fmt.Errorf("scheduling is not available here")
+		}
+		var a listScheduledArgs
+		if err := decode(args, &a); err != nil {
+			return nil, err
+		}
+		jobs := []map[string]any{}
+		for _, j := range e.Scheduler.List() {
+			if a.Status != "" && string(j.Status) != a.Status {
+				continue
+			}
+			m := map[string]any{"id": j.ID, "task": j.Task, "status": string(j.Status), "due_at": j.DueAt.Format(time.RFC3339)}
+			if j.Result != "" {
+				m["result"] = clipText(j.Result, 3000)
+			}
+			if j.Error != "" {
+				m["error"] = j.Error
+			}
+			jobs = append(jobs, m)
+		}
+		return map[string]any{"tasks": jobs, "total": len(jobs)}, nil
 	default:
 		if e.Tools == nil {
 			return nil, fmt.Errorf("unknown tool %q", name)
@@ -305,6 +373,13 @@ func decode(args map[string]any, into any) error {
 		return err
 	}
 	return json.Unmarshal(b, into)
+}
+
+func clipText(s string, max int) string {
+	if len(s) <= max {
+		return s
+	}
+	return s[:max] + "…"
 }
 
 func clampInt(v, def, max int) int {

@@ -1,0 +1,9 @@
+apiVersion: ax.io/v1alpha1
+kind: Task
+metadata: {name: lab4-sandbox, atespace: default}
+spec:
+  debug: true
+  profile:
+    image: "docker.io/library/alpine@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc"
+    resources: {limits: {cpu: "250m", memory: "256Mi"}}
+  commands: [sh, -c, "i=0; while true; do i=$((i+1)); echo $i > /tmp/counter; echo tick $i; sleep 5; done"]

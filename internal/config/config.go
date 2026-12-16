@@ -75,6 +75,8 @@ type Config struct {
 	ChatPromptSeed string
 	ChatMaxTurns   int
 	ChatMaxCalls   int
+	Scheduler      bool
+	SchedulerMax   int
 	GitHubOwners   []string
 	VoiceModel     string
 
@@ -135,6 +137,8 @@ func Default() Config {
 		ChatModel:     "gemini-3-flash-preview",
 		ChatTimeout:   2 * time.Minute,
 		ChatPromptKey: "chat-system-prompt",
+		Scheduler:     true,
+		SchedulerMax:  10,
 
 		UsageFlushInterval: time.Minute,
 		UsageTTL:           "35d",
@@ -269,6 +273,10 @@ func (c *Config) AddFlags(fs *flag.FlagSet) {
 		"Model turns per chat request. The last turn is sent without tools, so the model must answer with what it has. 0 uses the built-in default (8).")
 	fs.IntVar(&c.ChatMaxCalls, "chat-max-tool-calls", c.ChatMaxCalls,
 		"Tool calls per chat request before the model is told to answer. 0 uses the built-in default (12).")
+	fs.BoolVar(&c.Scheduler, "scheduler", c.Scheduler,
+		"Let chat book deferred tasks (schedule_task, for example \"cluster report in 5 minutes\"). A task actor runs each booking when it is due; bookings and results are saved to --xray-memory-map (type=scheduled). On by default; needs --gemini.")
+	fs.IntVar(&c.SchedulerMax, "scheduler-max-pending", c.SchedulerMax,
+		"Most bookings waiting at once (default 10).")
 	fs.StringVar(&c.VoiceModel, "voice-model", c.VoiceModel,
 		"Gemini Live model for UI voice. Empty (default) uses --gemini-live-model (gemini-3.8-live).")
 	fs.Var((*stringList)(&c.GitHubOwners), "github-allow-owner",
@@ -374,6 +382,9 @@ func (c *Config) Validate() error {
 	}
 	if strings.TrimSpace(c.ReflectionPromptKey) == "" && strings.TrimSpace(c.ReflectionPromptQN) == "" {
 		return fmt.Errorf("--reflection-prompt-key or --reflection-prompt-qn is required")
+	}
+	if c.SchedulerMax < 1 {
+		return fmt.Errorf("invalid --scheduler-max-pending %d (must be >= 1)", c.SchedulerMax)
 	}
 	if c.UsageFlushInterval <= 0 {
 		return fmt.Errorf("invalid --usage-flush-interval %s (must be > 0)", c.UsageFlushInterval)

@@ -1,0 +1,7 @@
+Name:         alwayson
+Atespace:     default
+Egress Rules:
+  - tlsPassthrough: kubernetes.default.svc.cluster.local
+  - https: agentgateway-external.agentgateway-system.svc.cluster.local
+  - https: generativelanguage.googleapis.com
+  - https: api.github.com, raw.githubusercontent.com

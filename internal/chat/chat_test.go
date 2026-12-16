@@ -141,8 +141,10 @@ func TestToolBudget(t *testing.T) {
 	if len(tools.calls) != 2 {
 		t.Fatalf("budget not enforced: %d calls", len(tools.calls))
 	}
-	if model.reqs[1].Tools != nil {
-		t.Fatal("tools must be withdrawn after the budget is exhausted")
+	// lab 2: after the budget the declarations stay (Gemini 3 needs them to
+	// read the earlier calls) but the model is told to make no more calls.
+	if !model.reqs[1].NoToolCalls {
+		t.Fatal("tool calls must be turned off after the budget is exhausted")
 	}
 }
 

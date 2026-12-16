@@ -108,6 +108,35 @@ export function mountChat(root, config, hooks = {}) {
     input.focus();
   }
 
+  // Deferred tasks: the agent books them with schedule_task and a task actor
+  // runs each one later. Poll for finished ones and post the result as a
+  // message from the agent, also into history so follow-up questions see it.
+  if (config.scheduler) {
+    const seen = new Set();
+    let first = true;
+    const poll = async () => {
+      if (busy) return; // never interleave with a streaming answer
+      let data;
+      try { data = await api.scheduled(); } catch { return; }
+      for (const j of (data.jobs || []).slice().reverse()) {
+        if (j.status !== 'done' && j.status !== 'failed') continue;
+        if (seen.has(j.id)) continue;
+        seen.add(j.id);
+        if (first) continue; // finished before this page was opened
+        if (j.status === 'failed') { note(`scheduled task ${j.id} (${j.task}) failed: ${j.error || 'unknown error'}`); continue; }
+        const due = j.due_at ? new Date(j.due_at).toLocaleTimeString() : '';
+        const text = `⏰ **Scheduled task \`${j.id}\`: ${j.task}** (due ${due})\n\n${j.result || ''}`;
+        addModel(text);
+        const last = history[history.length - 1];
+        if (last && last.role === 'model') last.text += `\n\n${text}`;
+        else history.push({ role: 'model', text });
+      }
+      first = false;
+    };
+    poll();
+    setInterval(poll, 10000);
+  }
+
   let voice = null;
   let live = { user: null, model: null };
   const transcript = (role, text) => {

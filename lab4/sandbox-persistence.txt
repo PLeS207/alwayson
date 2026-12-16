@@ -1,0 +1,6 @@
+none on / type overlay (rw)
+none on /tmp type tmpfs (rw,nosuid,size=131072k,mode=1777)
+none on /workspace type tmpfs (rw,mode=0777)
+/tmp/mark        cat: can't open '/tmp/mark': No such file or directory
+/root/mark       root 18:21:14
+/workspace/mark  ws   18:21:14

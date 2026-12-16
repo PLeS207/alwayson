@@ -1,0 +1,18 @@
+Name:         alwayson
+Atespace:     default
+UID:          f1bf4a23-299f-49b1-afe1-4c84a4c22ec9
+State:        Running
+Actor:        alwayson
+Actor UID:    e15b12c1-3cc4-4084-b4bc-9af56955d552
+Template:     default/ax-fdba8ef213f2bdb2
+Attempt:      1
+Session ID:   f1bf4a23-299f-49b1-afe1-4c84a4c22ec9
+Gateway:      alwayson
+Image:        ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04
+Resources:    cpu=500m memory=768Mi
+Commands:     [/entrypoint.sh --log-format=json --gemini --gemini-auth=apikey --workspace=abox --mcp-listen=:8090 --mcp-server=xray=https://agentgateway-external.agentgateway-system.svc.cluster.local/mcp/t/alwayson-ate --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml --mcp-server=gh=cmd:github-mcp-server stdio --read-only --xray-map=trial-triage-services]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
