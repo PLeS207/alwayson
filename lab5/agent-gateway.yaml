@@ -1,0 +1,26 @@
+apiVersion: ax.io/v1alpha1
+kind: Gateway
+metadata: {name: alwayson-agent, atespace: default}
+spec:
+  egress:
+  - tlsPassthrough:
+      hostnames: [kubernetes.default.svc.cluster.local]
+      ports: {numbers: [443]}
+  - https:
+      hostnames: [agentgateway-external.agentgateway-system.svc.cluster.local]
+      effects:
+        replaceHeaders:
+        - {header: Authorization, prefix: "Bearer ", credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-ate-xray/MCP_XRAY_TOKEN"}
+        - {header: x-temporal-key, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-temporal/TEMPORAL_API_KEY"}
+        - {header: x-matrix-token, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-matrix-spots/MATRIX_TOKEN"}
+        - {header: x-ego-token, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-ego/OTLP_TOKEN"}
+  - https:
+      hostnames: [generativelanguage.googleapis.com]
+      effects:
+        replaceHeaders:
+        - {header: x-goog-api-key, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-gemini/GEMINI_API_KEY"}
+  - https:
+      hostnames: [api.github.com, raw.githubusercontent.com]
+      effects:
+        replaceHeaders:
+        - {header: Authorization, prefix: "Bearer ", credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-github/GITHUB_PERSONAL_ACCESS_TOKEN"}

@@ -1,0 +1,38 @@
+apiVersion: ax.io/v1alpha1
+kind: Task
+metadata: {name: __NAME__, atespace: default}
+spec:
+  profile:
+    image: "ghcr.io/triageagent-dev/alwayson@sha256:22f536ff1cda47714b0e214278a2f3b513123c21a6e5866e9ac33c2741f7985f"
+    resources: {limits: {cpu: "500m", memory: "768Mi"}}
+  gateway: {name: alwayson-agent}
+  commands:
+  - /entrypoint.sh
+  - --log-format=json
+  - --agent-model=gemini-3.5-flash-lite
+  - --workspace=abox
+  - --temporal-address=agentgateway-external.agentgateway-system.svc.cluster.local:443
+  - --temporal-tls
+  - --temporal-key-header=x-temporal-key
+  - --temporal-agent-queue=__NAME__
+  - --matrix-url=https://agentgateway-external.agentgateway-system.svc.cluster.local
+  - --matrix-token-header=x-matrix-token
+  - --otlp-endpoint=https://agentgateway-external.agentgateway-system.svc.cluster.local
+  - --otlp-token-header=x-ego-token
+  - --matrix-server-name=abox.local
+  - --mcp-server=xray=https://agentgateway-external.agentgateway-system.svc.cluster.local/mcp/t/alwayson
+  - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+  - --mcp-server=gh=cmd:github-mcp-server stdio --read-only
+  - --mcp-allow-tools=k8s=events_list,namespaces_list,nodes_top,pods_get,pods_list,pods_list_in_namespace,pods_log,pods_top,resources_get,resources_list
+  - --mcp-allow-tools=xray=recall,remember,search_graph,search_graph_docs,get_graph_*,list_skills,get_skill
+  env:
+  - {name: MCP_XRAY_TOKEN, value: replaced-by-egress}
+  - {name: GEMINI_API_KEY, value: replaced-by-egress}
+  - {name: GITHUB_PERSONAL_ACCESS_TOKEN, value: replaced-by-egress}
+  - {name: TEMPORAL_API_KEY, value: replaced-by-egress}
+  - {name: MATRIX_TOKEN, value: replaced-by-egress}
+  - {name: OTLP_TOKEN, value: replaced-by-egress}
+  - {name: KUBE_TOKEN, value: "__KUBE_TOKEN__"}
+  - {name: KUBE_CA_DATA, value: "__KUBE_CA_DATA__"}
+  - {name: SSL_CERT_FILE, value: /run/ate/egress-trust-bundle/trust-bundle.pem}
+  - {name: OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT, value: SPAN_ONLY}
